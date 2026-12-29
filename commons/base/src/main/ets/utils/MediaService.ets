@@ -344,22 +344,23 @@ export class MediaService {
     let id = this.musicIndex;
     try {
       if (this.context && this.songList[this.musicIndex].cover) {
-        let mediaImage = await MediaTools.getPixelMapFromResource(this.context,
+        const mediaImage: PixelMap = await MediaTools.getPixelMapFromResource(this.context,
           this.songList[this.musicIndex].cover as resourceManager.Resource);
-        Logger.info(TAG, 'getPixelMapFromResource 成功' + JSON.stringify(mediaImage));
-        let metadata: avSession.AVMetadata = {
-          assetId: `${id}`,
-          title: this.songList[this.musicIndex].name,
-          artist: this.songList[this.musicIndex].singer,
-          mediaImage: mediaImage,
-          duration: this.getDuration()
-        };
-        if (this.session) {
-          this.session.setAVMetadata(metadata).then(() => {
+        try {
+          Logger.info(TAG, 'getPixelMapFromResource 成功' + JSON.stringify(mediaImage));
+          let metadata: avSession.AVMetadata = {
+            assetId: `${id}`,
+            title: this.songList[this.musicIndex].name,
+            artist: this.songList[this.musicIndex].singer,
+            mediaImage: mediaImage,
+            duration: this.getDuration()
+          };
+          if (this.session) {
+            await this.session.setAVMetadata(metadata);
             Logger.info(TAG, 'SetAVMetadata 成功');
-          }).catch((err: BusinessError) => {
-            Logger.error(TAG, `SetAVMetadata 失败: code: ${err.code}, message: ${err.message}`);
-          });
+          }
+        } finally {
+          await mediaImage.release();
         }
       }
     } catch (error) {
