@@ -11,7 +11,14 @@ export class MediaTools {
       name: resourceManager.Resource): Promise<PixelMap> {
     let resourceMgr = context.resourceManager;
     let fileData: Uint8Array = await resourceMgr.getMediaContent(name);
-    return await image.createImageSource(fileData.buffer as ArrayBuffer).createPixelMap();
+    const source: image.ImageSource = image.createImageSource(fileData.buffer as ArrayBuffer);
+    try {
+      return await source.createPixelMap();
+    } finally {
+      await source.release().catch((error: Error) => {
+        Logger.warn(TAG, `ImageSource 释放失败: ${error.message}`);
+      });
+    }
   }
 
   static async getPixelMapFromFile(id: string, path: string): Promise<image.PixelMap> {
